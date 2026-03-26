@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Sopa de Letras 16x16</title>
+<style>
+body {
+    font-family: Arial;
+    background-image: url('https://imgs.search.brave.com/L_2LPaA_LMfi47MWzVLEy2HEea8BP5x7xwO-WKY0Xx8/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93YWxs/cGFwZXJjYXQuY29t/L3cvZnVsbC9kLzcv/Ni8zNzI1Ni0yMDAw/eDEzMzMtZGVza3Rv/cC1oZC1idHMtd2Fs/bHBhcGVyLmpwZw');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    color: white;
+    margin: 0;
+    display: flex;
+    min-height: 100vh;
+}
+#left{flex:1;text-align:center}
+#right{width:260px;background:rgba(0,0,0,0.7);padding:15px}
+#grid{display:grid;grid-template-columns:repeat(16,35px);gap:3px;justify-content:center;margin-top:20px}
+.cell{width:35px;height:35px;background:rgba(255,255,255,0.8);color:black;display:flex;align-items:center;justify-content:center;font-weight:bold;cursor:pointer;border-radius:5px}
+.cell:hover{background:yellow}
+h1 {color: black;}
+.selected{background:orange!important}
+.found{background:green!important;color:white}
+.word{display:block;margin:5px 0;padding:5px;background:rgba(255,255,255,0.2);border-radius:5px}
+.word.found{background:black}
+#winBtn,#nextBtn,#autoBtn{margin-top:10px;padding:10px;border:none;border-radius:8px;color:white;font-weight:bold}
+#winBtn{background:gray;cursor:not-allowed}
+#winBtn.active{background:limegreen;cursor:pointer}
+#nextBtn{background:deepskyblue;display:none;cursor:pointer}
+#autoBtn{background:orange;cursor:pointer}
+#celebration{position:fixed;top:0;left:0;width:100%;height:100%;display:none;flex-direction:column;justify-content:center;align-items:center;background:rgba(0,0,0,0.85);font-size:40px;color:yellow}
+</style>
+</head>
+<body>
+<div id="left">
+<h1>Sopa de Letras</h1>
+<div id="grid"></div>
+<button id="winBtn" disabled>✔ Completar</button>
+<button id="autoBtn">Saltar🦗</button>
+</div>
+<div id="right">
+<h3 id="category"></h3>
+<p id="counter"></p>
+<div id="words"></div>
+</div>
+<div id="celebration">
+<div>✨ FELICIDADES ✨</div>
+<button id="nextBtn">➡ Siguiente categoría</button>
+</div>
+<script>
+const size = 16;
+
+const categories = [
+{ name:"BTS", words:["SEEWSAW","JIN","SUGA","JHOPE","JIMIN","ANPANMAN","JUNGKOOK","ARMY","KPOP","BIGHIT","IDOL","DYNAMITE"] },
+{ name:"Animales", words:["PERRO","GATO","LEON","TIGRE","OSO","VACA","CABALLO","MONO","LOBO","ZORRO","PANDA","AGUILA"] },
+{ name:"Frutas", words:["MANZANA","PERA","BANANA","NARANJA","KIWI","MANGO","FRESA","PIÑA","PAPAYA","SANDIA","UVA","COCO"] },
+{ name:"Colores", words:["ROJO","AZUL","VERDE","AMARILLO","NEGRO","BLANCO","GRIS","MORADO","ROSA","CELESTE","CAFE","DORADO"] },
+{ name:"Paises", words:["ECUADOR","PERU","CHILE","BRASIL","ARGENTINA","MEXICO","CANADA","ESPAÑA","ITALIA","JAPON","CHINA","INDIA"] },
+{ name:"Ciudades", words:["QUITO","MADRID","PARIS","ROMA","LIMA","TOKIO","BERLIN","MIAMI","DUBAI","LONDRES","SEUL","MOSCU"] },
+{ name:"Comida", words:["PIZZA","HAMBURGUESA","ARROZ","PASTA","ENSALADA","SOPA","TACOS","AREPA","PAN","QUESO","CARNE","POLLO"] },
+{ name:"Deportes", words:["FUTBOL","BASKET","TENIS","VOLEY","NATACION","BOXEO","CICLISMO","GOLF","RUGBY","BEISBOL","SKATE","SURF"] },
+{ name:"Tecnologia", words:["CELULAR","COMPUTADORA","TABLET","TECLADO","MOUSE","MONITOR","IMPRESORA","ROUTER","USB","CABLE","WIFI","BLUETOOTH"] },
+{ name:"Ropa", words:["CAMISA","PANTALON","CHAQUETA","ZAPATOS","GORRA","BUFANDA","VESTIDO","FALDA","SHORT","MEDIAS","SANDALIAS","SUETER"] },
+{ name:"Escuela", words:["CUADERNO","LIBRO","LAPIZ","BORRADOR","REGLA","MOCHILA","PLUMA","MARCADOR","PIZARRA","TAREA","EXAMEN","CLASE"] },
+{ name:"Transporte", words:["AUTO","BUS","METRO","TREN","AVION","BICICLETA","MOTO","BARCO","TAXI","CAMION","HELICOPTERO","SCOOTER"] },
+{ name:"Naturaleza", words:["ARBOL","FLOR","RIO","MONTAÑA","LAGO","MAR","CIELO","NUBE","SOL","LUNA","ESTRELLA","BOSQUE"] },
+{ name:"Profesiones", words:["DOCTOR","MAESTRO","INGENIERO","ABOGADO","POLICIA","BOMBERO","CHEF","ENFERMERO","ARQUITECTO","PILOTO","ACTOR","MECANICO"] },
+{ name:"Juegos", words:["AJEDREZ","DOMINO","POKER","UNO","SCRABBLE","MONOPOLY","TETRIS","PACMAN","MARIO","SONIC","ZELDA","MINECRAFT"] },
+{ name:"Instrumentos", words:["GUITARRA","PIANO","BATERIA","VIOLIN","FLAUTA","TROMPETA","SAXOFON","ARPA","BAJO","ACORDEON","CLARINETE","TAMBOR"] },
+{ name:"Clima", words:["LLUVIA","SOL","VIENTO","NIEVE","TORMENTA","NUBLADO","CALOR","FRIO","HUMEDAD","SEQUIA","GRANIZO","RELAMPAGO"] },
+{ name:"Cuerpo", words:["CABEZA","MANO","PIERNA","BRAZO","OJO","NARIZ","BOCA","OREJA","ESPALDA","RODILLA","PIE","CORAZON"] },
+{ name:"Electrodomesticos", words:["REFRIGERADOR","MICROONDAS","LICUADORA","LAVADORA","SECADORA","HORNO","CAFETERA","PLANCHA","ASPIRADORA","VENTILADOR","TELEVISOR","RADIO"] },
+{ name:"Musica", words:["CANCION","RITMO","MELODIA","SONIDO","NOTA","ALBUM","ARTISTA","CONCIERTO","BANDA","LETRA","VOCAL","CORO"] },
+{ name:"Redes", words:["FACEBOOK","INSTAGRAM","TWITTER","TIKTOK","WHATSAPP","SNAPCHAT","YOUTUBE","DISCORD","TELEGRAM","LINKEDIN","PINTEREST","REDDIT"] },
+{ name:"Peliculas", words:["ACCION","DRAMA","COMEDIA","TERROR","CIENCIA","FICCION","ROMANCE","AVENTURA","ANIMACION","SUSPENSO","FANTASIA","DOCUMENTAL"] },
+{ name:"Videojuegos", words:["FORTNITE","MINECRAFT","VALORANT","WARZONE","ROBLOX","FIFA","CALLDUTY","FREEFIRE","AMONGUS","CLASHROYAL","ZELDA","SONIC"] },
+{ name:"Superheroes", words:["SUPERMAN","BATMAN","SPIDERMAN","IRONMAN","HULK","THOR","FLASH","WONDERWOMAN","CAPITAN","LOKI","VENOM","PANTERA"] },
+{ name:"Villanos", words:["JOKER","THANOS","LOKI","VENOM","DUENDE","ULTRON","MAGNETO","REDHULK","BANE","DOOM","APOCALIPSIS","HADES"] },
+{ name:"Espacio", words:["PLANETA","ESTRELLA","GALAXIA","COMETA","ASTEROIDE","SATELITE","MARTE","JUPITER","VENUS","TIERRA","URANO","NEPTUNO"] },
+{ name:"Historia", words:["ROMA","GRECIA","EGIPTO","MAYA","AZTECA","INCA","COLON","NAPOLEON","GUERRA","REVOLUCION","IMPERIO","REY"] },
+{ name:"Marcas", words:["NIKE","ADIDAS","APPLE","SAMSUNG","SONY","LG","HONDA","TOYOTA","BMW","TESLA","GUCCI","PUMA"] },
+{ name:"Bebidas", words:["AGUA","JUGO","SODA","CAFE","TE","LECHE","BATIDO","LIMONADA","COLA","ENERGETICA","CHOCOLATE","CERVEZA"] },
+{ name:"Objetos", words:["MESA","SILLA","LAMPARA","PUERTA","VENTANA","RELOJ","ESPEJO","CUADRO","TELEFONO","BOTELLA","LLAVE","MOCHILA"] },
+{ name:"Emociones", words:["FELIZ","TRISTE","ENOJO","MIEDO","AMOR","ODIO","SORPRESA","CALMA","ANSIEDAD","ORGULLO","VERGUENZA","ALEGRIA"] }
+];
+
+let currentCategory = 0;
+let words = [];
+let grid = [];
+let selectedCells = [];
+let foundCount = 0;
+
+function initGame(){
+    words = categories[currentCategory].words;
+    document.getElementById("category").textContent = "Categoría: " + categories[currentCategory].name;
+    foundCount = 0;
+    selectedCells = [];
+    grid = [];
+    createEmptyGrid();
+    placeWords();
+    fillGrid();
+    renderGrid();
+    renderWords();
+    updateCounter();
+    document.getElementById("winBtn").classList.remove("active");
+    document.getElementById("winBtn").disabled = true;
+}
+
+function randomLetter(){
+    const letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    return letters[Math.floor(Math.random()*letters.length)];
+}
+
+function createEmptyGrid(){
+    for(let i=0;i<size;i++){grid[i]=[];for(let j=0;j<size;j++)grid[i][j]=""}
+}
+
+function placeWords(){
+    words.forEach(word=>{
+        let placed=false;
+        while(!placed){
+            let row=Math.floor(Math.random()*size);
+            let col=Math.floor(Math.random()*size);
+            let dir=Math.random()>0.5?"H":"V";
+
+            if(dir=="H"&&col+word.length<=size){
+                let fits=true;
+                for(let i=0;i<word.length;i++){
+                    if(grid[row][col+i]!==""&&grid[row][col+i]!==word[i]){fits=false;break}
+                }
+                if(fits){for(let i=0;i<word.length;i++)grid[row][col+i]=word[i];placed=true}
+            }
+
+            if(dir=="V"&&row+word.length<=size){
+                let fits=true;
+                for(let i=0;i<word.length;i++){
+                    if(grid[row+i][col]!==""&&grid[row+i][col]!==word[i]){fits=false;break}
+                }
+                if(fits){for(let i=0;i<word.length;i++)grid[row+i][col]=word[i];placed=true}
+            }
+        }
+    });
+}
+
+function fillGrid(){
+    for(let i=0;i<size;i++){
+        for(let j=0;j<size;j++){
+            if(grid[i][j]==="")grid[i][j]=randomLetter();
+        }
+    }
+}
+
+function renderGrid(){
+    const gridDiv=document.getElementById("grid");
+    gridDiv.innerHTML="";
+    for(let i=0;i<size;i++){
+        for(let j=0;j<size;j++){
+            const cell=document.createElement("div");
+            cell.classList.add("cell");
+            cell.textContent=grid[i][j];
+            cell.dataset.row=i;
+            cell.dataset.col=j;
+            cell.addEventListener("click",()=>selectCell(cell));
+            gridDiv.appendChild(cell);
+        }
+    }
+}
+
+function renderWords(){
+    const wordsDiv=document.getElementById("words");
+    wordsDiv.innerHTML="";
+    words.forEach(word=>{
+        const span=document.createElement("span");
+        span.textContent=word;
+        span.classList.add("word");
+        span.id=word;
+        wordsDiv.appendChild(span);
+    });
+}
+
+function updateCounter(){
+    document.getElementById("counter").textContent=`Palabras encontradas: ${foundCount}/${words.length}`;
+    if(foundCount===words.length){
+        const btn=document.getElementById("winBtn");
+        btn.classList.add("active");
+        btn.disabled=false;
+    }
+}
+
+function selectCell(cell){
+    if(cell.classList.contains("found"))return;
+    cell.classList.toggle("selected");
+    if(selectedCells.includes(cell)){
+        selectedCells=selectedCells.filter(c=>c!==cell);
+    }else{
+        selectedCells.push(cell);
+    }
+    checkWord();
+}
+
+function clearSelection(){
+    selectedCells.forEach(c=>c.classList.remove("selected"));
+    selectedCells=[];
+}
+
+// 🔥 SOLUCIÓN: ahora detecta palabras en ambos sentidos
+function checkWord(){
+    let word=selectedCells.map(c=>c.textContent).join("");
+    let reversed=word.split("").reverse().join("");
+
+    let foundWord=null;
+
+    if(words.includes(word)) foundWord=word;
+    else if(words.includes(reversed)) foundWord=reversed;
+
+    if(foundWord){
+        selectedCells.forEach(c=>{
+            c.classList.add("found");
+            c.classList.remove("selected");
+        });
+
+        document.getElementById(foundWord).classList.add("found");
+        selectedCells=[];
+        foundCount++;
+        updateCounter();
+    }
+}
+
+// 🧪 BOTÓN TEST (puedes borrarlo cuando quieras)
+document.getElementById("autoBtn").addEventListener("click",()=>{
+    document.querySelectorAll(".cell").forEach(c=>c.classList.add("found"));
+    words.forEach(w=>document.getElementById(w).classList.add("found"));
+    foundCount=words.length;
+    updateCounter();
+});
+
+document.getElementById("winBtn").addEventListener("click",()=>{
+    if(foundCount===words.length){
+        document.getElementById("celebration").style.display="flex";
+        document.getElementById("nextBtn").style.display="block";
+    }
+});
+
+document.getElementById("nextBtn").addEventListener("click",()=>{
+    currentCategory=(currentCategory+1)%categories.length;
+    document.getElementById("celebration").style.display="none";
+    document.getElementById("nextBtn").style.display="none";
+    initGame();
+});
+
+window.addEventListener("click",(e)=>{
+    if(!e.target.classList.contains("cell"))clearSelection();
+});
+
+initGame();
+</script>
+</body>
+</html>
+
